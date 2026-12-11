@@ -4,44 +4,76 @@ import skimage
 import data_generator
 
 # Different activations functions
+# Different activation functions
 def activation(x, activation):
-    
-    #TODO: specify the different activation functions
-    # 'activation' could be: 'linear', 'relu', 'sigmoid', or 'softmax'
-    if activation == '':
-        pass
-        # TODO
-    else:
-        raise Exception("Activation function is not valid", activation) 
 
+    # Specify the different activation functions
+    # 'activation' could be: 'linear', 'relu', 'sigmoid', or 'softmax'
+
+    if activation == 'linear':
+        # Return the input unchanged
+        return x
+
+    elif activation == 'relu':
+        # Replace negative values with zero
+        return np.maximum(0, x)
+
+    elif activation == 'sigmoid':
+        # Map each value to the interval (0, 1)
+        return 1 / (1 + np.exp(-x))
+
+    elif activation == 'softmax':
+        # Subtract maximum for numerical stability
+        e = np.exp(x - np.max(x))
+
+        # Normalize into a probability distribution
+        return e / np.sum(e)
+
+    else:
+        raise Exception("Activation function is not valid", activation)
 # 2D convolutional layer
-def conv2d_layer(h,     # activations from previous layer, shape = [height, width, channels prev. layer]
-                 W,     # conv. kernels, shape = [kernel height, kernel width, channels prev. layer, channels this layer]
-                 b,     # bias vector
-                 act    # activation function
+# 2D convolutional layer
+def conv2d_layer(h,     # Activations, shape = [CI, H, W]
+                 W,     # Conv. kernels, shape = [CO, CI, KH, KW]
+                 b,     # Bias vector
+                 act    # Activation function
 ):
 
-    
-    # TODO: implement the convolutional layer
     # 1. Specify the number of input and output channels
-    CI = None # Number of input channels
-    CO = None # Number of output channels
-    
-    # 2. Setup a nested loop over the number of output channels 
+    CI = h.shape[0]
+    CO = W.shape[0]
+
+    # Specify the dimensions of the output
+    height = h.shape[1]
+    width = h.shape[2]
+
+    # Initialize the output array
+    ho = np.zeros((CO, height, width))
+
+    # 2. Setup a nested loop over the number of output channels
     #    and the number of input channels
-    #for i in ...:
-    #    for j in ...:
-            
-    # 3. Get the kernel mapping between channels i and j
-    #        kernel = None
-    # 4. Flip the kernel horizontally and vertically (since
-    #    We want to perform cross-correlation, not convolution.
-    #    You can, e.g., look at np.flipud and np.fliplr
-    # 5. Run convolution (you can, e.g., look at the convolve2d
-    #    function in the scipy.signal library)
-    # 6. Sum convolutions over input channels, as described in the 
-    #    equation for the convolutional layer
-    # 7. Finally, add the bias and apply activation function
+    for i in range(CO):
+        for j in range(CI):
+
+            # 3. Get the kernel mapping between channels i and j
+            kernel = W[i, j]
+
+            # 4. Flip the kernel horizontally and vertically
+            #    We want to perform cross-correlation, not convolution
+            kernel = np.flipud(np.fliplr(kernel))
+
+            # 5. Run convolution
+            convolution = signal.convolve2d(
+                h[j], kernel, mode='same'
+            )
+
+            # 6. Sum convolutions over input channels
+            ho[i] += convolution
+
+        # 7. Finally, add the bias and apply activation function
+        ho[i] += b[i]
+
+    return activation(ho, act)
 
 
 # 2D max pooling layer
