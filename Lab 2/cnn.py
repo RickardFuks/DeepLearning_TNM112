@@ -81,15 +81,21 @@ def pool2d_layer(h):  # activations from conv layer, shape = [height, width, cha
     # TODO: implement the pooling operation
     # 1. Specify the height and width of the output 
     
-    sy, sx = None, None
+    sy, sx = h.shape[1] // 2, h.shape[2] //2 #whole value divition with two 
     
     # 2. Specify array to store output
-    ho = None
+    ho = np.zeros((h.shape[0], sy, sx)) #create an empty output matrix with same amount of channels but hafed in hight and width to store the output
 
     # 3. Perform pooling for each channel.
     #    You can, e.g., look at the measure.block_reduce() function
     #    in the skimage library
-    
+    # 3. Perform pooling for each channel.
+    for i in range(h.shape[0]):
+        ho[i] = skimage.measure.block_reduce(
+            h[i, :sy*2, :sx*2], #input channels
+            block_size=(2, 2), #seperates the picture in 2x2
+            func=np.max # max value of each block
+        )
     return ho
 
 
@@ -99,7 +105,7 @@ def flatten_layer(h): # activations from conv/pool layer, shape = [height, width
     # TODO: Flatten the array to a vector output.
     # You can, e.g., look at the np.ndarray.flatten() function
 
-    pass
+    return h.flatten()
 
     
 # Dense (fully-connected) layer
@@ -113,7 +119,9 @@ def dense_layer(h,   # Activations from previous layer
     # You can use the code from your implementation
     # in Lab 1. Make sure that the h vector is a [Kx1] array.
     
-    pass
+    ho= W @ h +b
+
+    return activation(ho, act)
     
 #---------------------------------
 # Our own implementation of a CNN
@@ -146,7 +154,15 @@ class CNN:
             # Total number of trainable weights
 
               
-        self.N = None
+        self.N = 0
+
+        for l in range(len(self.lname)):
+
+            if W[l] is not None:
+                self.N += W[l].size
+
+            if b[l] is not None:
+                self.N += b[l].size
 
         print('Number of model weights: ', self.N)
     
@@ -191,15 +207,43 @@ class CNN:
         # TODO: formulate the training loss and accuracy of the CNN.
         # Assume the cross-entropy loss.
         # For the accuracy, you can use the implementation from Lab 1
+
+        # Limit training evaluation to 5000 samples
+        x_train = self.dataset.x_train[:5000]
+        y_train = self.dataset.y_train[:5000]
+
+        #feedforward
+        y_pred = self.feedforward(x_train)
+
+        #cross entropy loss
+        correct_probs = y_pred[np.arange(len(y_train)), y_train]
+        train_loss = -np.mean(
+            np.log(np.clip(correct_probs, 1e-10, 1.0))
+        )
+
+        #Accuracy
+        predictions = np.argmax(y_pred, axis = 1)
+        train_acc = np.mean(predictions == y_train) * 100
         
-        train_loss = 0.
-        train_acc = 0.
         print("\tTrain loss:     %0.4f"%train_loss)
         print("\tTrain accuracy: %0.2f"%train_acc)
 
         # TODO: formulate the test loss and accuracy of the CNN
 
-        test_loss = 0.
-        test_acc = 0.
-        print("\tTest loss:      %0.4f"%train_loss)
+        x_test = self.dataset.x_test
+        y_test = self.dataset.y_test
+
+        #FEedforward
+        y_pred = self.feedforward(x_test)
+
+        #cross entropy loss
+        correct_probs = y_pred[np.arange(len(y_test)), y_test]
+        test_loss = -np.mean(
+            np.log(np.clip(correct_probs, 1e-10, 1.0))
+        )
+        # Accuracy
+        predictions = np.argmax(y_pred, axis=1)
+        test_acc = np.mean(predictions == y_test) * 100
+
+        print("\tTest loss:      %0.4f"%test_loss)
         print("\tTest accuracy:  %0.2f"%test_acc)
